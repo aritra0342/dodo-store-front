@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { AnalyticsProvider, analytics, AnalyticsItem } from "@/components/analytics";
-import { TrackingDetails } from "@/lib/server/storefront-client";
+import { TrackingDetails } from "@/lib/server/storefront-api";
 
 interface StorefrontAnalyticsWrapperProps {
   children: React.ReactNode;

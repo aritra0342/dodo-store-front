@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
-import { BusinessResponse } from "@/lib/server/storefront-client";
+import { BusinessResponse } from "@/lib/server/storefront-api";
 import { getTranslations } from "next-intl/server";
 
 const Header = async ({ business }: { business: BusinessResponse }) => {

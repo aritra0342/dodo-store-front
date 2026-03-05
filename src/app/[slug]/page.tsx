@@ -11,12 +11,14 @@ import {
   getBusiness,
   getProducts,
   isUpstreamHttpError,
-} from "@/lib/server/storefront-client";
+} from "@/lib/server/storefront-api";
 import { redirect } from "next/navigation";
 import { StorefrontAnalyticsWrapper } from "@/components/analytics";
 import { decodeCurrency, CurrencyCode } from "@/lib/currency-helper";
 import { getTranslations } from "next-intl/server";
 import SessionThemeWrapper from "@/components/providers/session-theme-wrapper";
+
+export const revalidate = 60;
 
 async function getData(slug: string) {
   const h = await headers();

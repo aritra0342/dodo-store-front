@@ -1,5 +1,10 @@
+import { cache } from "react";
+import { ssrProxyFetch } from "@/lib/server/ssr-proxy";
+import type { SsrProxyTargetBackend } from "@/lib/server/ssr-proxy";
 import type { Mode } from "@/types/storefront";
 import type { ThemeConfig, ThemeMode } from "@/types/theme";
+
+const STOREFRONT_CACHE_SECONDS = 60;
 
 export interface UpstreamHttpError extends Error {
   statusCode: number;
@@ -18,24 +23,16 @@ export function isUpstreamHttpError(err: unknown): err is UpstreamHttpError {
   );
 }
 
-function getBaseUrl(mode: Mode): string {
-  const base = mode === "live" ? process.env.DODO_LIVE_API_URL : process.env.DODO_TEST_API_URL;
-  if (!base) {
-    throw new Error(`Missing API base URL for mode=${mode}. Set DODO_LIVE_API_URL and DODO_TEST_API_URL.`);
-  }
-  return base.replace(/\/$/, "");
+function modeToTargetBackend(mode: Mode): SsrProxyTargetBackend {
+  return mode as SsrProxyTargetBackend;
 }
 
-async function fetchJson<T>(input: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(input, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
-    // Disable Next cache by default for freshness; tune as needed
-    cache: "no-store",
-  });
+async function fetchJsonViaProxy<T>(
+  path: string,
+  targetBackend: SsrProxyTargetBackend,
+  revalidate = STOREFRONT_CACHE_SECONDS
+): Promise<T> {
+  const res = await ssrProxyFetch<Response>({ path, method: "GET", targetBackend, revalidate });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     const err = new Error(`Upstream request failed ${res.status}: ${text}`) as UpstreamHttpError;
@@ -90,11 +87,29 @@ export interface RecurringProductApiResponse {
 }
 
 
-export async function getBusiness(mode: Mode, slug: string) {
-  const base = getBaseUrl(mode);
-  const url = `${base}/storefront/${encodeURIComponent(slug)}`;
-  return fetchJson<BusinessResponse>(url);
+async function getBusinessUncached(mode: Mode, slug: string) {
+  const path = `/storefront/${encodeURIComponent(slug)}`;
+  return fetchJsonViaProxy<BusinessResponse>(path, modeToTargetBackend(mode));
 }
+
+async function getProductsUncached(
+  mode: Mode,
+  slug: string,
+  opts: { recurring: boolean; page_size?: number } = { recurring: false }
+): Promise<{ items: Array<OneTimeProductApiResponse | RecurringProductApiResponse> }> {
+  const params = new URLSearchParams();
+  params.set("recurring", String(opts.recurring));
+  params.set("page_size", String(opts.page_size ?? 100));
+  const path = `/storefront/${encodeURIComponent(slug)}/products?${params.toString()}`;
+  return fetchJsonViaProxy<{ items: Array<OneTimeProductApiResponse | RecurringProductApiResponse> }>(
+    path,
+    modeToTargetBackend(mode)
+  );
+}
+
+export const getBusiness = cache(getBusinessUncached);
+
+const getProductsCached = cache(getProductsUncached);
 
 export async function getProducts(
   mode: Mode,
@@ -111,10 +126,5 @@ export async function getProducts(
   slug: string,
   opts: { recurring: boolean; page_size?: number } = { recurring: false }
 ): Promise<{ items: Array<OneTimeProductApiResponse | RecurringProductApiResponse> }> {
-  const base = getBaseUrl(mode);
-  const params = new URLSearchParams();
-  params.set("recurring", String(opts.recurring));
-  params.set("page_size", String(opts.page_size ?? 100));
-  const url = `${base}/storefront/${encodeURIComponent(slug)}/products?${params.toString()}`;
-  return fetchJson<{ items: Array<OneTimeProductApiResponse | RecurringProductApiResponse> }>(url);
+  return getProductsCached(mode, slug, opts);
 }

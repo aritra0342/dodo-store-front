@@ -1,10 +1,12 @@
-import { ThemeConfig } from "@/types/theme";
+import { ThemeConfig, ThemeMode } from "@/types/theme";
 import { generateSessionThemeCSS, extractFontUrls } from "@/lib/session-theme-helper";
 import { sanitizeCSS } from "@/lib/theme-validators";
+import ThemeModeSync from "./theme-mode-sync";
 
 interface SessionThemeWrapperProps {
   children: React.ReactNode;
   sessionThemeConfig?: ThemeConfig | null;
+  themeMode?: ThemeMode | null;
 }
 
 /**
@@ -71,9 +73,15 @@ function generateFontVarsCSS(
 export default function SessionThemeWrapper({
   children,
   sessionThemeConfig,
+  themeMode,
 }: SessionThemeWrapperProps) {
   if (!sessionThemeConfig) {
-    return <>{children}</>;
+    return (
+      <>
+        <ThemeModeSync themeMode={themeMode} />
+        {children}
+      </>
+    );
   }
 
   const { primaryUrl, secondaryUrl } = extractFontUrls(sessionThemeConfig);
@@ -83,6 +91,7 @@ export default function SessionThemeWrapper({
 
   return (
     <>
+      <ThemeModeSync themeMode={themeMode} />
       {/* Preload fonts to prevent flash of unstyled text */}
       {primaryUrl && <link rel="preload" href={primaryUrl} as="style" />}
       {secondaryUrl && <link rel="preload" href={secondaryUrl} as="style" />}

@@ -119,7 +119,7 @@ export default async function Page({
   ];
 
   return (
-    <SessionThemeWrapper sessionThemeConfig={business.theme_config}>
+    <SessionThemeWrapper sessionThemeConfig={business.theme_config} themeMode={business.theme_mode}>
       <StorefrontAnalyticsWrapper tracking={business.tracking} products={analyticsItems}>
         <main className="min-h-screen bg-bg-primary">
           <Banner mode={mode} />

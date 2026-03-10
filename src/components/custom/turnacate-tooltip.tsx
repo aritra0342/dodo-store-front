@@ -31,7 +31,7 @@ const IDTooltip: React.FC<IDTooltipProps> = ({ idValue }) => {
 
           <TooltipContent className="bg-bg-primary max-w-md flex items-center w-fit px-2 py-1 rounded-lg border-border-secondaru shadow-md">
             {idValue}
-            <Button variant="ghost" className="ml-2 hover:bg-transparent p-0" onClick={handleCopy}>
+            <Button variant="ghost" className="ml-2 hover:bg-transparent p-0" onClick={handleCopy} aria-label="Copy to clipboard">
               {copied ? <Check className="w-3 text-text-success-primary h-3" /> : <Copy className="w-3 h-3" />}
             </Button>
           </TooltipContent>

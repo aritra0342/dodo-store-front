@@ -406,6 +406,7 @@ const ImageUpload = ({
                       variant="secondary"
                       className="absolute top-2 right-2 p-2 rounded-full"
                       disabled={loading}
+                      aria-label="Delete image"
                     >
                       <Trash2 className="size-4" />
                     </Button>
